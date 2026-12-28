@@ -23,6 +23,14 @@
     body { font-family: 'Pretendard Variable', Pretendard, sans-serif; }
     .fade-in { animation: fadeIn 0.2s ease-in-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    /* 교실 평면도 책상 아이콘 (첨부 이미지 스타일 반영) */
+    .desk-box {
+      width: 22px;
+      height: 11px;
+      border: 2px solid #dc2626;
+      border-radius: 2px;
+      background-color: #ffffff;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
@@ -96,12 +104,13 @@
         </div>
       </div>
 
-      <!-- 4개 탭 네비게이션 -->
+      <!-- 5개 탭 네비게이션 -->
       <div class="max-w-5xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto">
         <button onclick="switchUserTab('notice')" id="tabBtn-notice" class="user-tab px-4 py-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap">1. 공지사항 확인</button>
         <button onclick="switchUserTab('files')" id="tabBtn-files" class="user-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">2. 서류 다운로드/업로드</button>
         <button onclick="switchUserTab('contact')" id="tabBtn-contact" class="user-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">3. 담당자 정보 기재</button>
         <button onclick="switchUserTab('survey')" id="tabBtn-survey" class="user-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">4. 사전 설문조사</button>
+        <button onclick="switchUserTab('room')" id="tabBtn-room" class="user-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">5. 시험실 정보</button>
       </div>
     </header>
 
@@ -114,14 +123,12 @@
 
       <!-- [탭 2] 서류 다운로드 및 업로드 -->
       <section id="tabPanel-files" class="user-panel hidden space-y-6 fade-in">
-        <!-- 관리자 -> 학교 (다운로드 전용) -->
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
           <h2 class="text-base font-bold text-slate-900 mb-1">관리자가 보낸 파일 (다운로드 전용)</h2>
           <p class="text-xs text-slate-500 mb-4">본인 학교에 할당된 감독관명단, 시설물사용확인서 등을 다운로드하세요.</p>
           <div id="adminToUserFileList" class="space-y-2.5"></div>
         </div>
 
-        <!-- 학교 -> 관리자 (업로드 전용) -->
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
           <h2 class="text-base font-bold text-slate-900 mb-1">학교 제출 파일 (업로드 전용)</h2>
           <p class="text-xs text-slate-500 mb-5">각 항목별 파일을 업로드해 주세요. (권장 용량: 파일당 10MB~15MB 이하 / 재업로드 시 최신 파일로 표시)</p>
@@ -217,6 +224,99 @@
           </form>
         </div>
       </section>
+
+      <!-- [탭 5] 시험실 정보 및 실시간 평면도 -->
+      <section id="tabPanel-room" class="user-panel hidden fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm max-w-3xl">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-5">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 mb-1">고사장 시험실 정보 입력</h2>
+              <p class="text-xs text-slate-500">수용인원, 시험실 개수, 실당 인원 및 교실 책상 배치(가로·세로)를 입력해 주세요.</p>
+            </div>
+            <span id="roomSchoolTypeBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">중·고등학교</span>
+          </div>
+
+          <form id="roomForm" class="space-y-6">
+            <!-- 학교 유형 선택 (대학교 자동 판별 + 직접 변경 가능) -->
+            <div>
+              <label class="block text-sm font-semibold text-slate-800 mb-2">학교 구분</label>
+              <div class="flex flex-wrap gap-3">
+                <label class="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+                  <input type="radio" name="schoolType" value="중·고등학교" class="text-indigo-600" onchange="handleSchoolTypeChange()" />
+                  <span class="text-sm font-medium">일반 중·고등학교 (배치도 입력 대상)</span>
+                </label>
+                <label class="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+                  <input type="radio" name="schoolType" value="대학교" class="text-indigo-600" onchange="handleSchoolTypeChange()" />
+                  <span class="text-sm font-medium">대학교 (해당 없음)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 대학교 안내 배너 -->
+            <div id="univNoticeBox" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800">
+              <strong>안내:</strong> 대학교 고사장은 교실 평면도(가로·세로) 입력 대상이 아닙니다. 아래 기본 수용인원/시험실 수만 필요 시 기재 후 저장하거나 그대로 저장해 주세요.
+            </div>
+
+            <!-- 기본 수치 입력 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">총 수용인원 (명)</label>
+                <input type="number" id="roomCapacity" min="0" placeholder="예: 360"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">시험실 개수 (실)</label>
+                <input type="number" id="roomCount" min="0" placeholder="예: 12"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">실당 인원 (명)</label>
+                <input type="number" id="roomPerRoom" min="0" placeholder="예: 30"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+              </div>
+            </div>
+
+            <!-- 가로 / 세로 입력 및 실시간 교실 평면도 (중·고등학교 전용) -->
+            <div id="classroomLayoutSection" class="space-y-4 pt-2 border-t border-slate-100">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-semibold text-slate-800 mb-1">가로 (열 개수)</label>
+                  <input type="number" id="roomCols" min="1" max="15" value="" placeholder="예: 4"
+                    oninput="renderFloorPlanPreview()"
+                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold text-slate-800 mb-1">세로 (줄 개수)</label>
+                  <input type="number" id="roomRows" min="1" max="15" value="" placeholder="예: 3"
+                    oninput="renderFloorPlanPreview()"
+                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+                </div>
+              </div>
+
+              <!-- 실시간 평면도 미리보기 영역 -->
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                  <div class="text-sm font-bold text-red-600" id="floorPlanTitle">※ 가로0 · 세로0</div>
+                  <div class="text-xs text-slate-500" id="floorPlanTotal">총 0석 배치 미리보기</div>
+                </div>
+                <div class="flex items-start gap-3 overflow-x-auto pb-2">
+                  <span class="text-red-600 font-bold text-base leading-none mt-1">-&gt;</span>
+                  <div id="floorPlanGrid" class="inline-grid gap-3 p-3 bg-white border border-slate-200 rounded-xl min-h-[72px] min-w-[180px] items-center justify-items-center">
+                    <span class="text-xs text-slate-400">가로·세로 숫자를 입력하면 교실 평면도가 그려집니다.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-between">
+              <span id="roomUpdatedAt" class="text-xs text-slate-400"></span>
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
+                시험실 정보 저장하기
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -233,6 +333,7 @@
         <div class="flex items-center gap-2">
           <button id="toggleLoginBtn" onclick="toggleAllowLogin()"
             class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"></button>
+          <button onclick="runDriveSync()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-xs font-medium">드라이브 동기화</button>
           <button onclick="refreshPortalData()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">새로고침</button>
           <button onclick="logout()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-medium">로그아웃</button>
         </div>
@@ -253,7 +354,7 @@
 
         <!-- [관리자 탭 1] 통합 현황표 (매트릭스) -->
         <div id="adminTabPanel-matrix" class="admin-panel p-4 overflow-x-auto">
-          <table class="w-full text-sm text-left border-collapse min-w-[900px]">
+          <table class="w-full text-sm text-left border-collapse min-w-[1050px]">
             <thead>
               <tr class="bg-slate-50 border-y border-slate-200 text-slate-600 text-xs">
                 <th class="py-3 px-3 font-semibold">학교(고사장)</th>
@@ -263,6 +364,7 @@
                 <th class="py-3 px-3 font-semibold text-center">교실배치도</th>
                 <th class="py-3 px-3 font-semibold text-center">담당자정보</th>
                 <th class="py-3 px-3 font-semibold text-center">사전설문</th>
+                <th class="py-3 px-3 font-semibold">시험실 정보</th>
                 <th class="py-3 px-3 font-semibold">사전설치 / 점검 / 방역</th>
               </tr>
             </thead>
@@ -318,20 +420,17 @@
 
   <script>
     /**
-     * =================================================================
      * [배포 설정]
      * GitHub Pages 배포 시: 아래 API_URL에 배포한 Apps Script 웹 앱 URL을 입력하세요.
-     * Apps Script 단독 배포(HtmlService) 시: 비워두거나 그대로 두면 google.script.run을 자동 사용합니다.
-     * =================================================================
+     * Apps Script 단독 배포(HtmlService) 시: 비워두면 google.script.run을 자동 사용합니다.
      */
-    const API_URL = 'https://script.google.com/macros/s/AKfycby4YtaroP7zw4If66fSGW6dlt8Niz0-6Ui9Gi3exm8inaolCNGKQOxX7xz5LzePtI4C/exec';
+    const API_URL = '';
 
     const SESSION_KEY = 'exam_portal_user_v1';
     let currentUser = null;
     let portalData = null;
     let selectedAdminRound = '';
 
-    // 공통 API 호출기 (HtmlService / fetch 자동 호환)
     function callApi(payload) {
       return new Promise((resolve, reject) => {
         if (typeof google !== 'undefined' && google.script && google.script.run) {
@@ -379,6 +478,11 @@
       return String(str || '').replace(/[&<>"']/g, m => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
+    }
+
+    function isUniversityName(schoolName) {
+      const s = String(schoolName || '');
+      return s.includes('대학교') || s.includes('대학');
     }
 
     // 페이지 로드 시 새로고침(F5) 로그인 유지 확인
@@ -476,6 +580,50 @@
       activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
     }
 
+    function handleSchoolTypeChange() {
+      const selected = document.querySelector('input[name="schoolType"]:checked')?.value || '중·고등학교';
+      const isUniv = selected === '대학교';
+      const badge = document.getElementById('roomSchoolTypeBadge');
+      const univNotice = document.getElementById('univNoticeBox');
+      const layoutSec = document.getElementById('classroomLayoutSection');
+
+      if (isUniv) {
+        badge.textContent = '대학교 (배치도 해당 없음)';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        univNotice.classList.remove('hidden');
+        layoutSec.classList.add('hidden');
+      } else {
+        badge.textContent = '중·고등학교';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700';
+        univNotice.classList.add('hidden');
+        layoutSec.classList.remove('hidden');
+        renderFloorPlanPreview();
+      }
+    }
+
+    function renderFloorPlanPreview() {
+      const cols = Math.min(15, Math.max(0, parseInt(document.getElementById('roomCols').value, 10) || 0));
+      const rows = Math.min(15, Math.max(0, parseInt(document.getElementById('roomRows').value, 10) || 0));
+
+      document.getElementById('floorPlanTitle').textContent = `※ 가로${cols} · 세로${rows}`;
+      document.getElementById('floorPlanTotal').textContent = `총 ${cols * rows}석 배치 미리보기`;
+
+      const grid = document.getElementById('floorPlanGrid');
+      if (cols <= 0 || rows <= 0) {
+        grid.style.gridTemplateColumns = '1fr';
+        grid.innerHTML = `<span class="text-xs text-slate-400">가로·세로 숫자를 입력하면 교실 평면도가 그려집니다.</span>`;
+        return;
+      }
+
+      grid.style.gridTemplateColumns = `repeat(${cols}, 26px)`;
+      let html = '';
+      const total = cols * rows;
+      for (let i = 0; i < total; i++) {
+        html += `<div class="desk-box"></div>`;
+      }
+      grid.innerHTML = html;
+    }
+
     function renderUserPortal() {
       document.getElementById('userRoundBadge').textContent = portalData.activeRound;
       document.getElementById('userSchoolName').textContent = currentUser.school;
@@ -534,7 +682,7 @@
           <div class="border border-slate-200 rounded-xl p-4 flex flex-col justify-between bg-slate-50/50">
             <div>
               <div class="flex items-center justify-between mb-2">
-                <span class="text-sm font-bold text-slate-900">①②③'.charAt(idx) ${cat}</span>
+                <span class="text-sm font-bold text-slate-900">${['①', '②', '③'][idx]} ${cat}</span>
                 ${latest
                   ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">제출 완료</span>`
                   : `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[11px] font-medium">미제출</span>`
@@ -553,7 +701,7 @@
               <input type="file" class="hidden" onchange="handleUserFileUpload(this, '${cat}')" />
             </label>
           </div>
-        `.replace("①②③'.charAt(idx)", ['①', '②', '③'][idx]);
+        `;
       }).join('');
 
       // 3. 담당자 정보
@@ -575,6 +723,19 @@
         if (el) el.checked = true;
       }
       document.getElementById('surveyUpdatedAt').textContent = s.updatedAt ? `최근 제출: ${s.updatedAt}` : '';
+
+      // 5. 시험실 정보
+      const defaultType = s.schoolType || (isUniversityName(currentUser.school) ? '대학교' : '중·고등학교');
+      const typeRadio = document.querySelector(`input[name="schoolType"][value="${defaultType}"]`);
+      if (typeRadio) typeRadio.checked = true;
+
+      document.getElementById('roomCapacity').value = s.capacity || '';
+      document.getElementById('roomCount').value = s.roomCount || '';
+      document.getElementById('roomPerRoom').value = s.perRoom || '';
+      document.getElementById('roomCols').value = s.cols || '';
+      document.getElementById('roomRows').value = s.rows || '';
+      document.getElementById('roomUpdatedAt').textContent = s.updatedAt ? `최근 저장: ${s.updatedAt}` : '';
+      handleSchoolTypeChange();
     }
 
     async function confirmNotice(noticeId) {
@@ -677,6 +838,31 @@
       }
     });
 
+    document.getElementById('roomForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const schoolType = document.querySelector('input[name="schoolType"]:checked')?.value || '중·고등학교';
+      const isUniv = schoolType === '대학교';
+      showLoading('시험실 정보 저장 중...');
+      try {
+        const res = await callApi({
+          action: 'saveRoomInfo',
+          round: portalData.activeRound,
+          user: currentUser,
+          schoolType,
+          capacity: document.getElementById('roomCapacity').value.trim(),
+          roomCount: document.getElementById('roomCount').value.trim(),
+          perRoom: document.getElementById('roomPerRoom').value.trim(),
+          cols: isUniv ? '' : document.getElementById('roomCols').value.trim(),
+          rows: isUniv ? '' : document.getElementById('roomRows').value.trim()
+        });
+        showToast(res.message);
+        await refreshPortalData();
+      } catch (err) {
+        showToast(err.message, true);
+        hideLoading();
+      }
+    });
+
     // ==================== 관리자 대시보드 렌더링 ====================
 
     function switchAdminTab(tab) {
@@ -709,14 +895,24 @@
       }
     }
 
+    async function runDriveSync() {
+      showLoading('구글 드라이브 폴더 동기화 중...');
+      try {
+        const res = await callApi({ action: 'syncDriveFiles', user: currentUser });
+        showToast(res.message, res.status !== 'success');
+        await refreshPortalData();
+      } catch (err) {
+        showToast(err.message, true);
+        hideLoading();
+      }
+    }
+
     function renderAdminDashboard() {
-      // 회차 드롭다운
       const roundSel = document.getElementById('adminRoundSelect');
       roundSel.innerHTML = portalData.rounds.map(r =>
         `<option value="${escapeHtml(r)}" ${r === portalData.activeRound ? 'selected' : ''}>${escapeHtml(r)}</option>`
       ).join('');
 
-      // 접속 허용/차단 버튼
       const allow = portalData.config['ALLOW_LOGIN'] === 'Y';
       const toggleBtn = document.getElementById('toggleLoginBtn');
       toggleBtn.textContent = allow ? '대상자 접속: 허용 중 (클릭 시 차단)' : '대상자 접속: 차단 중 (클릭 시 허용)';
@@ -753,6 +949,16 @@
           return `<span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-xs font-bold">O</span>`;
         };
 
+        let roomSummary = '-';
+        if (sv && (sv.capacity || sv.roomCount || sv.cols || sv.schoolType)) {
+          if (sv.schoolType === '대학교' || isUniversityName(name)) {
+            roomSummary = `<div>대학교 (배치도 제외)</div><div class="text-slate-400">수용 ${escapeHtml(sv.capacity || '-')} / ${escapeHtml(sv.roomCount || '-')}실</div>`;
+          } else {
+            roomSummary = `<div>수용 ${escapeHtml(sv.capacity || '-')}명 / ${escapeHtml(sv.roomCount || '-')}실 (실당 ${escapeHtml(sv.perRoom || '-')})</div>` +
+                          `<div class="text-indigo-600 font-medium">배치: 가로${escapeHtml(sv.cols || 0)} · 세로${escapeHtml(sv.rows || 0)}</div>`;
+          }
+        }
+
         return `
           <tr class="hover:bg-slate-50/80">
             <td class="py-3 px-3">
@@ -765,6 +971,7 @@
             <td class="py-3 px-3 text-center">${badge(!!f3, f3)}</td>
             <td class="py-3 px-3 text-center">${badge(hasContact)}</td>
             <td class="py-3 px-3 text-center">${badge(hasSurvey)}</td>
+            <td class="py-3 px-3 text-xs text-slate-700">${roomSummary}</td>
             <td class="py-3 px-3 text-xs text-slate-600">
               ${sv ? `<div>설치: ${escapeHtml(sv.setupTime || '-')}</div><div>점검: ${sv.cameraCheck === 'Y' ? '신청' : (sv.cameraCheck === 'N' ? '미신청' : '-')} / 방역: ${sv.disinfection === 'Y' ? '신청' : (sv.disinfection === 'N' ? '미신청' : '-')}</div>` : '-'}
             </td>
@@ -772,9 +979,8 @@
         `;
       }).join('');
 
-      document.getElementById('adminMatrixBody').innerHTML = matrixRows || `<tr><td colspan="8" class="py-10 text-center text-slate-400">등록된 활성 학교가 없습니다.</td></tr>`;
+      document.getElementById('adminMatrixBody').innerHTML = matrixRows || `<tr><td colspan="9" class="py-10 text-center text-slate-400">등록된 활성 학교가 없습니다.</td></tr>`;
 
-      // 상단 요약 카드
       document.getElementById('adminSummaryCards').innerHTML = [
         { label: '대상 학교 수', val: `${total}개교`, color: 'text-slate-900' },
         { label: '최신 공지 확인', val: `${noticeDone} / ${total}`, color: 'text-indigo-600' },
@@ -787,7 +993,6 @@
         </div>
       `).join('');
 
-      // 공지사항 관리 목록
       const noticeList = document.getElementById('adminNoticeList');
       noticeList.innerHTML = notices.map(n => {
         const confirmedSchools = portalData.logs.filter(l => l.noticeId === n.id).map(l => l.school);
@@ -810,7 +1015,6 @@
         `;
       }).join('') || `<div class="text-center text-sm text-slate-400 py-6">등록된 공지사항이 없습니다.</div>`;
 
-      // 파일 업로드 대상 학교 드롭다운
       document.getElementById('adminUploadSchool').innerHTML = schools.map(s =>
         `<option value="${escapeHtml(s.school)}">${escapeHtml(s.school)} (${escapeHtml(s.userName)})</option>`
       ).join('');
