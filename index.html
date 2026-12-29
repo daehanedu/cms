@@ -118,8 +118,7 @@
     <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
       <!-- [탭 1] 공지사항 확인 -->
       <section id="tabPanel-notice" class="user-panel space-y-4 fade-in">
-	
-	<!-- 관리자(담당자) 안내 카드 -->
+        <!-- 관리자(담당자) 안내 카드 -->
         <div class="bg-gradient-to-r from-indigo-50 to-slate-50 rounded-2xl border border-indigo-100 p-5 shadow-sm">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-start sm:items-center gap-3.5">
@@ -130,7 +129,7 @@
               </div>
               <div>
                 <div class="text-xs font-bold text-indigo-600 tracking-tight">대전충북 관리자(담당자)</div>
-                <div class="text-base font-bold text-slate-900 mt-0.5">손주완 과장</div>
+                <div class="text-base font-bold text-slate-900 mt-0.5">손주완</div>
               </div>
             </div>
             <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 text-sm">
@@ -151,7 +150,17 @@
             </div>
           </div>
         </div>
-		
+
+        <!-- [추가 1] 대상자 화면: 관리자 고정 안내 멘트 배너 -->
+        <div id="userFixedMentBox" class="hidden rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 shadow-sm">
+          <div class="flex items-start gap-3">
+            <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <div id="userFixedMentText" class="text-sm font-medium text-amber-900 whitespace-pre-wrap leading-relaxed"></div>
+          </div>
+        </div>
+
         <div id="userNoticeList" class="space-y-4"></div>
       </section>
 
@@ -320,7 +329,7 @@
                     class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
                 </div>
                 <div>
-                  <label class="block text-sm font-semibold text-slate-800 mb-1">세로 (행 개수)</label>
+                  <label class="block text-sm font-semibold text-slate-800 mb-1">세로 (줄 개수)</label>
                   <input type="number" id="roomRows" min="1" max="15" value="" placeholder="예: 3"
                     oninput="renderFloorPlanPreview()"
                     class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
@@ -330,7 +339,7 @@
               <!-- 실시간 평면도 미리보기 영역 -->
               <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
                 <div class="flex items-center justify-between mb-3">
-                  <div class="text-sm font-bold text-red-600" id="floorPlanTitle">※ 가로(열 개수) 0 · 세로(행 개수) 0</div>
+                  <div class="text-sm font-bold text-red-600" id="floorPlanTitle">※ 가로0 · 세로0</div>
                   <div class="text-xs text-slate-500" id="floorPlanTotal">총 0석 배치 미리보기</div>
                 </div>
                 <div class="flex items-start gap-3 overflow-x-auto pb-2">
@@ -408,6 +417,16 @@
 
         <!-- [관리자 탭 2] 공지사항 관리 -->
         <div id="adminTabPanel-notice" class="admin-panel hidden p-6 space-y-6">
+          <!-- [추가 2] 관리자 화면: 고정 안내 멘트 입력창 -->
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-amber-900">고정 안내 멘트 설정 (대상자 첫 화면 상단 배너)</h3>
+              <button type="button" onclick="saveFixedMent()" class="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">멘트 저장</button>
+            </div>
+            <textarea id="adminFixedMentInput" rows="2" placeholder="대상자 로그인 시 관리자 카드 바로 아래에 표시할 안내 멘트를 입력하세요. (비워두고 저장하면 배너가 숨겨집니다)"
+              class="w-full px-3.5 py-2 rounded-lg border border-amber-300 bg-white text-sm outline-none focus:border-amber-500"></textarea>
+          </div>
+
           <form id="adminNoticeForm" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
             <h3 class="text-sm font-bold text-slate-900">새 공지사항 등록</h3>
             <input type="text" id="newNoticeTitle" required placeholder="공지 제목을 입력하세요"
@@ -458,7 +477,7 @@
      * GitHub Pages 배포 시: 아래 API_URL에 배포한 Apps Script 웹 앱 URL을 입력하세요.
      * Apps Script 단독 배포(HtmlService) 시: 비워두면 google.script.run을 자동 사용합니다.
      */
-    const API_URL = 'https://script.google.com/macros/s/AKfycbyTQv4O6oKE7p-VyPtrgp7KPkIYs1YaMehqmrRYgkbUeG9DfdysmzXbnO4qqRaZjWIt/exec';
+    const API_URL = '';
 
     const SESSION_KEY = 'exam_portal_user_v1';
     let currentUser = null;
@@ -649,7 +668,8 @@
         return;
       }
 
-      grid.style.gridTemplateColumns = `repeat(${cols}, 26px)`;
+      // 가로/세로 증가 방향을 반대로 전환 (rows를 열 개수로 지정)
+      grid.style.gridTemplateColumns = `repeat(${rows}, 26px)`;
       let html = '';
       const total = cols * rows;
       for (let i = 0; i < total; i++) {
@@ -662,6 +682,16 @@
       document.getElementById('userRoundBadge').textContent = portalData.activeRound;
       document.getElementById('userSchoolName').textContent = currentUser.school;
       document.getElementById('userNameDisplay').textContent = currentUser.name;
+
+      // [추가 3] 고정 안내 멘트 표시
+      const fixedMent = (portalData.config && portalData.config['FIXED_MENT']) ? portalData.config['FIXED_MENT'].trim() : '';
+      const fixedMentBox = document.getElementById('userFixedMentBox');
+      if (fixedMent) {
+        document.getElementById('userFixedMentText').textContent = fixedMent;
+        fixedMentBox.classList.remove('hidden');
+      } else {
+        fixedMentBox.classList.add('hidden');
+      }
 
       // 1. 공지사항
       const noticeContainer = document.getElementById('userNoticeList');
@@ -947,6 +977,10 @@
         `<option value="${escapeHtml(r)}" ${r === portalData.activeRound ? 'selected' : ''}>${escapeHtml(r)}</option>`
       ).join('');
 
+      // [추가 4-1] 저장된 고정 안내 멘트 불러오기
+      const mentInput = document.getElementById('adminFixedMentInput');
+      if (mentInput) mentInput.value = (portalData.config && portalData.config['FIXED_MENT']) || '';
+
       const allow = portalData.config['ALLOW_LOGIN'] === 'Y';
       const toggleBtn = document.getElementById('toggleLoginBtn');
       toggleBtn.textContent = allow ? '대상자 접속: 허용 중 (클릭 시 차단)' : '대상자 접속: 차단 중 (클릭 시 허용)';
@@ -1075,11 +1109,24 @@
     });
 
     async function deleteNotice(noticeId) {
-      if (!confirm('이 공지사항을 삭제(숨김) 처리하시겠습니까?')) return;
-      showLoading('삭제 처리 중...');
+      showLoading('공지사항 삭제 중...');
       try {
         const res = await callApi({ action: 'deleteNotice', user: currentUser, noticeId });
         showToast(res.message);
+        await refreshPortalData();
+      } catch (err) {
+        showToast(err.message, true);
+        hideLoading();
+      }
+    }
+
+    // [추가 4-2] 고정 안내 멘트 저장 함수
+    async function saveFixedMent() {
+      const mentVal = document.getElementById('adminFixedMentInput').value.trim();
+      showLoading('고정 안내 멘트 저장 중...');
+      try {
+        const res = await callApi({ action: 'updateConfig', user: currentUser, key: 'FIXED_MENT', value: mentVal });
+        showToast(mentVal ? '고정 안내 멘트가 저장되었습니다.' : '고정 안내 멘트가 숨김 처리되었습니다.');
         await refreshPortalData();
       } catch (err) {
         showToast(err.message, true);
